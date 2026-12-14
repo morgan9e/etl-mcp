@@ -1,0 +1,33 @@
+services:
+  canvas-mcp:
+    image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+    command: uvx --refresh-package canvas-mcp --from https://github.com/morgan9e/etl-mcp/archive/refs/heads/main.zip canvas-mcp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:44333:8787"
+    environment:
+      PUBLIC_URL: https://mcp.m4n.dev/etl
+      SERVER_SECRET: ${SERVER_SECRET:?set SERVER_SECRET in .env}
+      TRUST_PROXY: "1"
+      UV_CACHE_DIR: /cache
+      UV_TOOL_DIR: /cache/tools
+      UV_PYTHON_DOWNLOADS: never
+    read_only: true
+    volumes:
+      - sessions:/data
+      - uv-cache:/cache
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+
+volumes:
+  sessions:
+  uv-cache:
